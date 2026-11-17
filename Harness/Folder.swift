@@ -1,0 +1,68 @@
+import Foundation
+import PDFKit
+
+@MainActor final class FixtureNotebook {
+    let directory:URL
+    let courseID="Harbor"
+    var courses:[CourseRecord]=[.core]
+    var course:CourseRecord {courses[0]}
+    var files:[CourseFile]=[]
+    var importing=false,locked=false,notice:String?,error:String?
+    var sources:[CourseHit]=[]
+    var index=CourseIndex()
+    init(_ directory:URL,_ link:FolderLink,files:[CourseFile])throws {
+        self.directory=directory
+        courses[0].folder=link
+        try commitFiles(files)
+    }
+    func commitFiles(_ docs:[CourseFile]) throws {
+        files=docs
+        index=CourseIndex(files:docs,folder:directory,link:course.folder)
+    }
+    func saveCourses(){}
+    func endFolderScan(){}
+    var revoked=false
+    func dropCourseTutorAccess(){revoked=true}
+}
+
+@main struct FolderHarness {
+    @MainActor static func main() throws {
+        let directory=URL(fileURLWithPath:CommandLine.arguments[1],isDirectory:true)
+        let temporary=directory.appendingPathComponent("fixture",isDirectory:true)
+        let fm=FileManager.default
+        let nest=temporary.appendingPathComponent("Unit 1",isDirectory:true)
+        try fm.createDirectory(at:nest,withIntermediateDirectories:true)
+        let edited=nest.appendingPathComponent("Orbital motion.md")
+        try "Kepler places one focus at the primary.".write(to:edited,atomically:true,encoding:.utf8)
+        try "Do not index this".write(to:nest.appendingPathComponent("passwords.txt"),atomically:true,encoding:.utf8)
+        try "Hidden".write(to:nest.appendingPathComponent(".account.md"),atomically:true,encoding:.utf8)
+        try fm.createSymbolicLink(at:nest.appendingPathComponent("Ignore-me.md"),withDestinationURL:edited)
+        let cloud=nest.appendingPathComponent(".Pending.pdf.icloud")
+        try Data().write(to:cloud)
+        let single=FolderAccess(url:temporary)
+        let singleLink=try single.renewed(nil)
+        let resolved=try FolderAccess(singleLink)
+        var legacy=try JSONSerialization.jsonObject(with:JSONEncoder().encode(singleLink)) as! [String:Any]
+        for name in ["waiting","pathsByKey","paused","accessIssue","initialScan","packProblem","packageStamp","packageRevision"] {
+            legacy.removeValue(forKey:name)
+        }
+        let upgraded=try JSONDecoder().decode(FolderLink.self,from:JSONSerialization.data(withJSONObject:legacy))
+        precondition(upgraded.id==singleLink.id && upgraded.problemCount==0 && upgraded.issueSummary==nil)
+        let pack=temporary.appendingPathComponent("Harbor.sidenotecourse")
+        try Data("old".utf8).write(to:pack)
+        let first=FolderScanner.packageState(at:pack,previous:upgraded,current:false,request:false)
+        precondition(!FolderScanner.packRevision.isEmpty && first.read && first.stamp != nil)
+        var checked=singleLink
+        checked.seeded=true
+        checked.packageStamp=first.stamp
+        checked.packageRevision=FolderScanner.packRevision
+        precondition(!FolderScanner.packageState(at:pack,previous:checked,current:false,request:false).read)
+        checked.packageRevision="old"
+        precondition(FolderScanner.packageState(at:pack,previous:checked,current:false,request:false).read)
+        checked.packageRevision=FolderScanner.packRevision
+        try Data("updated".utf8).write(to:pack)
+        precondition(FolderScanner.packageState(at:pack,previous:checked,current:false,request:false).read)
+        precondition(!FolderScanner.packageState(at:pack,previous:checked,current:true,request:false).read)
+        print("Passed build 2 record migration, package revision and modified package checks. An unchanged or current package is skipped.")
+    }
+}
