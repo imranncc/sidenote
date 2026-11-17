@@ -29,3 +29,16 @@ precondition(plain.count == 4 && plain.text.first?.contains("dawn") == true)
 rejects { _ = try prepare(original, embedded) }
 rejects { _ = try prepare(nil, embedded, course: "Other") }
 print("PASS Open plain and guided papers through WorkbookInput")
+
+let renamed = root.appendingPathComponent("new-name.pdf")
+try pdf.write(to: renamed)
+try Data("bad".utf8).write(to: plain.source)
+rejects { _ = try prepare(nil, side) }
+let fixed = try prepare(renamed, nil)
+let repaired = try Data(contentsOf: fixed.source)
+precondition(fixed.source == plain.source && repaired == pdf)
+let changed = root.appendingPathComponent("second.pdf")
+try (pdf + Data([10])).write(to: changed)
+let other = try prepare(changed, nil)
+precondition(other.hash != plain.hash && other.source != plain.source)
+print("PASS Recover a corrupt cached PDF from the exact original")
