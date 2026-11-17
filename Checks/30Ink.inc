@@ -48,3 +48,13 @@ precondition(nav.place == 1 && nav.workbookProblem?.number == 2)
 nav.turn(-1)
 precondition(nav.page.id == sheet.id)
 print("PASS Keep working pages bound to their printed problem")
+
+for axis in [WorkbookLayout.vertical, .horizontal] {
+    let grid = SheetGrid(axis: axis, paper: CGSize(width: 760, height: 1040), gap: 20, count: 3)
+    let point = axis == .vertical ? CGPoint(x: 3, y: 1080) : CGPoint(x: 790, y: 5)
+    precondition(grid.position(point) == 1 && grid.rect(1).contains(point))
+    precondition(grid.position(CGPoint(x: -99, y: -10)) == 0)
+    precondition(grid.position(CGPoint(x: 10000, y: 10000)) == 2)
+    precondition(!grid.rect(0).contains(CGPoint(x: 765, y: 1045)))
+}
+print("PASS Resolve continuous scroll positions along either axis")
