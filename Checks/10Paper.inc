@@ -42,3 +42,14 @@ try (pdf + Data([10])).write(to: changed)
 let other = try prepare(changed, nil)
 precondition(other.hash != plain.hash && other.source != plain.source)
 print("PASS Recover a corrupt cached PDF from the exact original")
+
+var revision = try JSONSerialization.jsonObject(with: side) as! [String: Any]
+revision["summary"] = "New dock observations"
+let refreshed = try prepare(nil, JSONSerialization.data(withJSONObject: revision))
+precondition(refreshed.brief?.summary == "New dock observations")
+revision["id"] = "unrelated"
+rejects { _ = try prepare(nil, JSONSerialization.data(withJSONObject: revision)) }
+let stored = try Data(contentsOf: plain.source.deletingPathExtension().appendingPathExtension("json"))
+let persisted = try JSONDecoder().decode(WorkbookBrief.self, from: stored)
+precondition(persisted == refreshed.brief)
+print("PASS Keep a revised guide attached to the same study plan")
