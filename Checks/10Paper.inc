@@ -17,3 +17,15 @@ precondition(decoded.pdf == pdf && guide.pdf == nil && guide.brief == decoded.br
 try guide.brief.validate(pdf: pdf)
 rejects { try guide.brief.validate(pdf: pdf + Data([10])) }
 print("PASS Decode the handout with the production Swift guide reader")
+
+func prepare(_ url: URL?, _ data: Data?, course: String = "Harbor") throws -> WorkbookInput {
+    try WorkbookInput.prepare(pdf: url, package: data, directory: root,
+                              course: course, title: course, sourceTitle: nil)
+}
+let plain = try prepare(original, nil)
+let paired = try prepare(nil, side)
+precondition(plain.hash == paired.hash && paired.brief == guide.brief)
+precondition(plain.count == 4 && plain.text.first?.contains("dawn") == true)
+rejects { _ = try prepare(original, embedded) }
+rejects { _ = try prepare(nil, embedded, course: "Other") }
+print("PASS Open plain and guided papers through WorkbookInput")
