@@ -8,3 +8,17 @@ planData["cards"] = [card, card]
 rejects { _ = try StudyPlan.decode(JSONSerialization.data(withJSONObject: planData)) }
 rejects { _ = try StudyPlan.decode(embedded) }
 print("PASS Read version one study cards alongside workbook guides")
+
+var ledger = PlanLedger()
+try ledger.install(lesson, in: root)
+ledger.plans[0].position = lesson.steps[0].id
+try ledger.save(root)
+let resume = try PlanLedger.load(root)
+precondition(resume.plans[0].position == lesson.steps[0].id)
+let changedLesson = try StudyPlan.decode(Data(String(decoding: cardData, as: UTF8.self)
+    .replacingOccurrences(of: "Field log", with: "New log").utf8))
+rejects { try ledger.install(changedLesson, in: root) }
+rejects { _ = try PlanLedger.location("../other", in: root) }
+let unchanged = try PlanLedger.plan(lesson.id, in: root)
+precondition(unchanged == lesson)
+print("PASS Protect installed lesson progress when an identifier collides")
