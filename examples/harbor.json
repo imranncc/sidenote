@@ -1,0 +1,86 @@
+{
+  "id": "tide-lab",
+  "course": "Harbor",
+  "title": "Tide windows",
+  "summary": "Plan a safe launch from a fictional dock.",
+  "notation": "Depth in metres. Time in hours.",
+  "scope": "Compare the two readings.",
+  "pages": [
+    {
+      "number": 1,
+      "problem": "At dawn the dock reads 2 m. At noon it reads 5 m. Sketch the change.",
+      "steps": [
+        "Mark the two observations."
+      ],
+      "rubric": [
+        "Label each measurement."
+      ],
+      "hints": [
+        "Which reading is lower?"
+      ],
+      "sources": [
+        {
+          "title": "Pier log",
+          "section": "1"
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "problem": "The boat needs 3 m. Mark a possible launch time and explain.",
+      "steps": [
+        "Mark the two observations."
+      ],
+      "rubric": [
+        "Label each measurement."
+      ],
+      "hints": [
+        "Which reading is lower?"
+      ],
+      "sources": [
+        {
+          "title": "Pier log",
+          "section": "2"
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "problem": "Wind rises at noon. Draw a second possible route.",
+      "steps": [
+        "Mark the two observations."
+      ],
+      "rubric": [
+        "Label each measurement."
+      ],
+      "hints": [
+        "Which reading is lower?"
+      ],
+      "sources": [
+        {
+          "title": "Pier log",
+          "section": "1"
+        }
+      ]
+    },
+    {
+      "number": 4,
+      "problem": "Compare both routes and mark the safer launch window.",
+      "steps": [
+        "Mark the two observations."
+      ],
+      "rubric": [
+        "Label each measurement."
+      ],
+      "hints": [
+        "Which reading is lower?"
+      ],
+      "sources": [
+        {
+          "title": "Pier log",
+          "section": "1"
+        }
+      ]
+    }
+  ]
+}
