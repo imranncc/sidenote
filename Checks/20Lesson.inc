@@ -22,3 +22,16 @@ rejects { _ = try PlanLedger.location("../other", in: root) }
 let unchanged = try PlanLedger.plan(lesson.id, in: root)
 precondition(unchanged == lesson)
 print("PASS Protect installed lesson progress when an identifier collides")
+
+MainActor.assumeIsolated {
+let reviews = ReviewStore()
+reviews.load(root)
+reviews.rate("pier", .easy)
+let reopened = ReviewStore()
+reopened.load(root)
+precondition(reopened.progress["pier"]?.box == 2)
+precondition(reopened.outcome("pier", .again).wait == 600)
+precondition(reopened.outcome("pier", .hard).wait == 86400)
+precondition(!reopened.isDue("pier", .now))
+}
+print("PASS Restore spaced review intervals from the course archive")
