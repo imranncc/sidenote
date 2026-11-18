@@ -64,5 +64,12 @@ import PDFKit
         precondition(FolderScanner.packageState(at:pack,previous:checked,current:false,request:false).read)
         precondition(!FolderScanner.packageState(at:pack,previous:checked,current:true,request:false).read)
         print("Passed build 2 record migration, package revision and modified package checks. An unchanged or current package is skipped.")
+        let sample=try FolderScanner.scan(resolved,link:singleLink,core:false,previous:[],directory:directory,progress:{_ in})
+        precondition(sample.documents.count==1 && sample.readCount==1)
+        precondition(sample.link.waiting==["Unit 1/Pending.pdf"] && sample.link.problemCount==1)
+        let resumed=try FolderScanner.scan(resolved,link:sample.link,core:false,previous:[],directory:directory,progress:{_ in})
+        precondition(resumed.resumed==1 && resumed.readCount==0 && resumed.documents.first?.key==sample.documents.first?.key)
+        try fm.removeItem(at:cloud)
+        print("Passed placeholder reporting and interrupted-scan recovery from SQLite with zero source rereads.")
     }
 }
