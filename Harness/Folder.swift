@@ -71,5 +71,17 @@ import PDFKit
         precondition(resumed.resumed==1 && resumed.readCount==0 && resumed.documents.first?.key==sample.documents.first?.key)
         try fm.removeItem(at:cloud)
         print("Passed placeholder reporting and interrupted-scan recovery from SQLite with zero source rereads.")
+        let stable=try FolderScanner.scan(resolved,link:singleLink,core:false,previous:sample.documents,directory:directory,progress:{_ in})
+        precondition(stable.changed==0 && stable.documents.count==1 && stable.readCount==0 && stable.link.problemCount==0)
+        try "Add a revision about Kepler's ellipse and periastron. A worked example.".write(to:edited,atomically:true,encoding:.utf8)
+        let updated=try FolderScanner.scan(resolved,link:singleLink,core:false,previous:stable.documents,directory:directory,progress:{_ in})
+        precondition(updated.documents.count==1 && updated.changed==1 && updated.readCount==1)
+        precondition(updated.documents.first?.key==sample.documents.first?.key)
+        let manual=CourseFile(key:"manual",title:"Manual",kind:"Reading",segments:[Passage(location:"Part 1",body:"User material.")])
+        let nb=try FixtureNotebook(directory,singleLink,files:updated.documents+[manual])
+        precondition(nb.index.search("exam").isEmpty && nb.index.search("example").count==1)
+        print("Passed exact exam search. Worked examples stay out of exam-only matches.")
+        let hits=nb.index.search("periastron")
+        precondition(hits.count==1 && nb.index.hit(hits[0].id)?.fullText.contains("revision")==true)
     }
 }
