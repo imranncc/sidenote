@@ -23,3 +23,20 @@ precondition(desk.currentChat.id == "original")
 desk.courseID = "Harbor"
 precondition(desk.currentChat.id == chat.id && desk.chatDraft == "Tide?")
 print("PASS Reopen workbook conversations with independent drafts")
+
+let model = TutorModels.choices(.codex).last!.id
+desk.chooseModel(model)
+desk.chooseModel("absent")
+desk.titleChat("  Dock   reading ")
+desk.titleChat("Overwrite")
+desk.busy = true
+desk.newChat()
+desk.openChat("original")
+precondition(desk.currentChat.id == chat.id && desk.currentChat.title == "Dock reading")
+precondition(desk.tutorModel.id == model)
+desk.busy = false
+desk.openChat("original")
+precondition(desk.chatDraft.isEmpty)
+desk.openChat(chat.id)
+precondition(desk.chatDraft == "Tide?")
+print("PASS Prevent a busy chat from changing model or conversation")
