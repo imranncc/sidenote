@@ -97,5 +97,16 @@ import PDFKit
         precondition(broken.documents.count==1 && broken.link.unavailable==1 && broken.link.issues.first?.contains("Orbital motion.md")==true)
         precondition(nb.index.search("periastron").first?.id==hits.first?.id)
         print("Passed timestamp-only changes, cloud eviction and corrupt-file reporting. Previously indexed text remains searchable.")
+        try fm.removeItem(at:edited)
+        let deleted=try FolderScanner.scan(resolved,link:singleLink,core:false,previous:updated.documents,directory:directory,progress:{_ in})
+        precondition(deleted.documents.isEmpty)
+        try "Keep the actual course file".write(to:edited,atomically:true,encoding:.utf8)
+        nb.unlinkFolder()
+        precondition(nb.revoked)
+        precondition(nb.course.folder==nil && nb.files.count==1 && nb.files.first?.key=="manual")
+        precondition(nb.index.search("periastron").isEmpty && fm.fileExists(atPath:edited.path))
+        precondition(!fm.fileExists(atPath:singleLink.database(in:directory).path))
+        print("Passed bookmark resolution, recursion, hidden files, credential names, symlinks, edits, unchanged scans, stable references, search and removal.")
+        print("Passed disconnect. The live file and manual source remained while folder results and the course index database were cleared.")
     }
 }
