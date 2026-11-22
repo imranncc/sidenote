@@ -6,3 +6,17 @@ precondition(requestBody["image"] == nil && requestBody["previousImage"] == nil 
 let queryCopy = try JSONDecoder().decode(TutorQuery.self, from: packet)
 precondition(queryCopy.course == "Harbor" && queryCopy.query == "Depth?")
 print("PASS Encode the original tutor request without account access")
+
+var stream = TutorStream()
+let hidden = try stream.accept(Frame(delta:"FIND_"))
+let hiddenAgain = try stream.accept(Frame(delta:"COURSE tide"))
+precondition(hidden == nil && hiddenAgain == nil)
+rejects { _ = try stream.finish() }
+var direct = TutorStream()
+let shown = try direct.accept(Frame(delta:"Mark the pier"))
+precondition(shown == "Mark the pier")
+rejects { _ = try direct.accept(Frame(delta:String(repeating:"x", count:100001))) }
+_ = try direct.accept(Frame(text:"Use both readings"))
+let finalText = try direct.finish()
+precondition(finalText == "Use both readings")
+print("PASS Handle partial tutor frames without exposing lookup commands")
