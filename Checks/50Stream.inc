@@ -1,0 +1,28 @@
+
+let request = TutorQuery(provider:"codex", query:"Depth?", course:"Harbor")
+let packet = try JSONEncoder().encode(request)
+let requestBody = try JSONSerialization.jsonObject(with: packet) as! [String:Any]
+precondition(requestBody["image"] == nil && requestBody["previousImage"] == nil && requestBody["chat"] == nil)
+let queryCopy = try JSONDecoder().decode(TutorQuery.self, from: packet)
+precondition(queryCopy.course == "Harbor" && queryCopy.query == "Depth?")
+print("PASS Encode the original tutor request without account access")
+
+var stream = TutorStream()
+let hidden = try stream.accept(Frame(delta:"FIND_"))
+let hiddenAgain = try stream.accept(Frame(delta:"COURSE tide"))
+precondition(hidden == nil && hiddenAgain == nil)
+rejects { _ = try stream.finish() }
+var direct = TutorStream()
+let shown = try direct.accept(Frame(delta:"Mark the pier"))
+precondition(shown == "Mark the pier")
+rejects { _ = try direct.accept(Frame(delta:String(repeating:"x", count:100001))) }
+_ = try direct.accept(Frame(text:"Use both readings"))
+let finalText = try direct.finish()
+precondition(finalText == "Use both readings")
+print("PASS Handle partial tutor frames without exposing lookup commands")
+
+rejects { _ = try direct.accept(Frame(text:"Another")) }
+var failed = TutorStream()
+rejects { _ = try failed.accept(Frame(error:"busy")) }
+precondition(TutorStream.failure("busy").errorDescription != TutorStream.failure("timeout").errorDescription)
+print("PASS Reject duplicate completions and surface provider errors")
