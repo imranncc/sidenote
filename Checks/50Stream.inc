@@ -26,3 +26,12 @@ var failed = TutorStream()
 rejects { _ = try failed.accept(Frame(error:"busy")) }
 precondition(TutorStream.failure("busy").errorDescription != TutorStream.failure("timeout").errorDescription)
 print("PASS Reject duplicate completions and surface provider errors")
+
+rejects { _ = try OfflineWire.answer(request, connected:false) }
+rejects { _ = try OfflineWire.answer(TutorQuery(provider:"codex",action:"messages",project:"other",chat:"pier"),connected:true) }
+let catalog = try OfflineWire.answer(TutorQuery(provider:"codex",action:"catalog"),connected:true)
+let sample = try JSONDecoder().decode(CourseProject.self, from: Data(catalog.utf8))
+precondition(sample.chats.count == 1 && sample.id == "harbor")
+let answer = try OfflineWire.answer(request, connected:true)
+precondition(answer.contains("dock"))
+print("PASS Limit the offline transport to the selected synthetic project")
