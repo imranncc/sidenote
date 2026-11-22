@@ -20,3 +20,9 @@ _ = try direct.accept(Frame(text:"Use both readings"))
 let finalText = try direct.finish()
 precondition(finalText == "Use both readings")
 print("PASS Handle partial tutor frames without exposing lookup commands")
+
+rejects { _ = try direct.accept(Frame(text:"Another")) }
+var failed = TutorStream()
+rejects { _ = try failed.accept(Frame(error:"busy")) }
+precondition(TutorStream.failure("busy").errorDescription != TutorStream.failure("timeout").errorDescription)
+print("PASS Reject duplicate completions and surface provider errors")
