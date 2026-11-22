@@ -47,3 +47,8 @@ precondition(ContextPolicy.prior(nil, Data([1])) == nil)
 precondition(ContextPolicy.prior(Data(count: 3200000), Data([1])) == nil)
 precondition(ContextPolicy.prior(Data([1]), Data([2])) == Data([2]))
 print("PASS Suppress both current and previous images on opt-out")
+
+precondition(ReplyGate.canDraw(sheet.id, sheet.id, 7, 7))
+precondition(!ReplyGate.canDraw(sheet.id, UUID(), 7, 7))
+precondition(!ReplyGate.canDraw(sheet.id, sheet.id, 7, 8))
+print("PASS Gate late write-back by both sheet and pen revision")
