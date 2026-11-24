@@ -37,3 +37,25 @@ try first.attach(guide, to: pdf)
 mustFail { try first.attach(guide, to: second) }
 precondition(first.page == 2 && first.lesson == side.brief)
 print("PASS Attach a guide without resetting the open page")
+
+var notes = first
+notes.addScratch()
+precondition(notes.sheet != first.sheet && notes.page == first.page)
+notes.addScratch()
+precondition(notes.sheet == "scratch-2")
+print("PASS Keep scratch sheets separate from printed page numbers")
+
+let stroke = [CGPoint(x: 50, y: 310), CGPoint(x: 170, y: 380)]
+try notes.ink(stroke)
+mustFail { try notes.ink([.zero, CGPoint(x: -1, y: 90)]) }
+precondition(notes.lines[first.sheet] == nil && notes.lines[notes.sheet] == [stroke])
+print("PASS Save pen strokes separately for each sheet")
+
+try notes.revisit(1)
+precondition(notes.lines[notes.sheet] == nil)
+try notes.open(1)
+precondition(notes.sheet == "page-1")
+try notes.revisit(2)
+precondition(notes.lines[notes.sheet] == [stroke])
+mustFail { try notes.revisit(3) }
+print("PASS scratch navigation")
