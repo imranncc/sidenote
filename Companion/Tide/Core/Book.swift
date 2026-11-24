@@ -77,3 +77,46 @@ extension Book {
         scratch = number
     }
 }
+
+extension Shelf {
+    func store(_ file: URL) throws {
+        try JSONEncoder().encode(self).write(to: file, options: .atomic)
+    }
+    static func load(_ file: URL) throws -> Shelf {
+        try JSONDecoder().decode(Self.self, from: Data(contentsOf: file))
+    }
+}
+
+struct Save: Codable {
+    let version: Int
+    let shelf: Shelf
+}
+
+extension Shelf {
+    static func recover(_ file: URL) throws -> Shelf {
+        let bytes = try Data(contentsOf: file)
+        let decoder = JSONDecoder()
+        let header = try JSONSerialization.jsonObject(with: bytes) as? [String: Any]
+        let result: Shelf
+        if header?["version"] != nil {
+            let save = try decoder.decode(Save.self, from: bytes)
+            guard save.version == 2 else { throw CourseFailure("Unsupported version") }
+            result = save.shelf
+        } else if header?["books"] != nil {
+            result = try load(file)
+        } else {
+            let one = try decoder.decode(Book.self, from: bytes)
+            result = Shelf(books: [one.key: one])
+        }
+        for (key, book) in result.books {
+            guard key == book.key, (1...800).contains(book.count), book.page >= 1,
+                  book.page <= book.count, book.scratch >= 0, book.scratch <= book.scratchCount,
+                  book.lesson == nil || book.lesson?.pdfSHA256 == book.digest
+            else { throw CourseFailure("Invalid shelf") }
+        }
+        return result
+    }
+    func checkpoint(_ file: URL) throws {
+        try JSONEncoder().encode(Save(version: 2, shelf: self)).write(to: file, options: .atomic)
+    }
+}

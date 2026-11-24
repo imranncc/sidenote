@@ -59,3 +59,25 @@ try notes.revisit(2)
 precondition(notes.lines[notes.sheet] == [stroke])
 mustFail { try notes.revisit(3) }
 print("PASS scratch navigation")
+
+let file = root.appendingPathComponent("shelf.json")
+shelf.save(notes)
+shelf.save(retry)
+try shelf.store(file)
+let restored = try Shelf.load(file)
+precondition(restored.resume(copy) == notes && restored.resume(retry).lines.isEmpty)
+print("PASS Restore a saved shelf after a cold start")
+
+try JSONEncoder().encode(notes).write(to: file)
+let upgraded = try Shelf.recover(file)
+try upgraded.checkpoint(file)
+let again = try Shelf.recover(file)
+precondition(again.resume(copy) == notes)
+let future = try JSONEncoder().encode(Save(version: 9, shelf: shelf))
+try future.write(to: file)
+mustFail { _ = try Shelf.recover(file) }
+let protected = try Data(contentsOf: file)
+precondition(protected == future)
+try Shelf(books: ["wrong": notes]).store(file)
+mustFail { _ = try Shelf.recover(file) }
+print("PASS Upgrade a single workbook and protect newer saves")
