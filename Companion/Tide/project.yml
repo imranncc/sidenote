@@ -1,0 +1,24 @@
+name: Tide
+options:
+  deploymentTarget:
+    iOS: "17.0"
+settings:
+  base:
+    GENERATE_INFOPLIST_FILE: YES
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "2"
+    PRODUCT_BUNDLE_IDENTIFIER: org.example.TideWorkbook
+    CODE_SIGNING_ALLOWED: NO
+targets:
+  Tide:
+    type: application
+    platform: iOS
+    sources:
+      - Core
+      - App
+      - path: lesson/tide.sidenote
+        buildPhase: resources
+    settings:
+      base:
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
