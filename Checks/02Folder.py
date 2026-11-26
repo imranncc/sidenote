@@ -20,7 +20,7 @@ if scanner:
     (out / "Scanner.swift").write_text(scanner)
     binary = out / "Check"
     subprocess.run(["xcrun", "swiftc", "-j", "4", "-swift-version", "5", str(out / "Support.swift"),
-                    str(out / "Scanner.swift"), "Library/FolderDatabase.swift", "Library/CourseIndex.swift",
+                    str(out / "Scanner.swift"), "Library/FolderDatabase.swift", "Library/CourseIndex.swift", "Library/Catalog.swift",
                     "Harness/Folder.swift", "-o", str(binary)], check=True)
     subprocess.run([str(binary), str(out)], check=True)
     print("PASS original folder checks")

@@ -28,6 +28,13 @@ import PDFKit
 @main struct FolderHarness {
     @MainActor static func main() throws {
         let directory=URL(fileURLWithPath:CommandLine.arguments[1],isDirectory:true)
+        let deckItem = LibraryItem(CourseFile(key:"slides",title:"Pier",kind:"Lecture",segments:[],hasPDF:true),core:false)
+        let noteItem = LibraryItem(CourseFile(key:"news",title:"Pier",kind:"Announcement",segments:[]),core:false)
+        let goneItem = LibraryItem(CourseFile(key:"gone",title:"Pier",kind:"Lecture",segments:[],hasPDF:true,removed:true),core:false)
+        precondition(deckItem.matches(.lectures) && deckItem.matches(.pdf))
+        precondition(noteItem.matches(.announcements) && !noteItem.matches(.pdf))
+        precondition(goneItem.matches(.excluded) && !goneItem.matches(.pdf) && !goneItem.matches(.all))
+        print("PASS Classify library originals and exclude removed documents")
         let temporary=directory.appendingPathComponent("fixture",isDirectory:true)
         let fm=FileManager.default
         let nest=temporary.appendingPathComponent("Unit 1",isDirectory:true)
