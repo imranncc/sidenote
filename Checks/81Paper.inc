@@ -9,3 +9,12 @@ let small = PageProjection(page:projection.page,window:projection.window,scale:0
 precondition(small.offsetKeeping(.zero) == CGPoint(x:-210,y:-190))
 precondition(projection.offsetKeeping(projection.center) == projection.offset)
 print("PASS Map a zoomed selection back to stored pen coordinates")
+
+let endPoint = CGPoint(x:60,y:80)
+precondition(InkFigure.line.points(from:.zero,to:CGPoint(x:2,y:1),width:1).isEmpty)
+precondition(InkFigure.triangle.points(from:.zero,to:CGPoint(x:60,y:1),width:1).isEmpty)
+let box = InkFigure.rectangle.points(from:endPoint,to:.zero,width:2)
+precondition(box.first == endPoint && box.first == box.last && box.count == 5)
+let loop = InkFigure.oval.points(from:endPoint,to:.zero,width:1)
+precondition(loop.count > 40 && loop.allSatisfy { (0...60).contains($0.x) && (0...80).contains($0.y) })
+print("PASS Reject accidental taps before creating shape strokes")
