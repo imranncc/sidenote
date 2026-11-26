@@ -84,3 +84,15 @@ extension NotePage {
          tutorNotes?.map(\.text).joined(separator:" ")].compactMap{$0}.joined(separator:"\n")
     }
 }
+
+struct RecentKey: Hashable {
+    let course: String
+    let workbook: String
+}
+
+extension HomePage {
+    func keep(course:String, seen:inout Set<RecentKey>) -> Bool {
+        guard let workbookID else { return true }
+        return seen.insert(RecentKey(course:course,workbook:workbookID)).inserted
+    }
+}
