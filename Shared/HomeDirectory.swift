@@ -96,3 +96,11 @@ extension HomePage {
         return seen.insert(RecentKey(course:course,workbook:workbookID)).inserted
     }
 }
+
+extension HomePage {
+    func matches(_ term:String, course:String, active:Bool) -> Bool {
+        guard visible else { return false }
+        if term.isEmpty { return openedAt != nil || active }
+        return [course,paper.textForSearch].contains { $0.localizedStandardContains(term) }
+    }
+}
