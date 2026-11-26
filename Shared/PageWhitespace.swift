@@ -22,7 +22,8 @@ struct PageWhitespace {
         return dark[b*stride+r]-dark[y*stride+r]-dark[b*stride+x]+dark[y*stride+x]
     }
     func spot(near point:CGPoint,avoiding occupied:[CGRect])->CGPoint? {
-        guard ready else{return nil}
+        guard ready, point.x.isFinite, point.y.isFinite else{return nil}
+        let point = CGPoint(x:min(350,max(8,point.x)),y:min(1040,max(0,point.y)))
         var closest:CGPoint?,best=CGFloat.infinity
         let taken=occupied.filter{!$0.isNull && !$0.isInfinite}
         for y in Swift.stride(from:CGFloat(32),through:880,by:14) {

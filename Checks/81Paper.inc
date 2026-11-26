@@ -35,3 +35,8 @@ precondition(white.spot(near:near,avoiding:[CGRect(x:0,y:0,width:760,height:1040
 precondition(PageWhitespace(samples:[]).spot(near:near,avoiding:[]) == nil)
 precondition(PageWhitespace(samples:Array(repeating:0,count:380*520)).spot(near:near,avoiding:[]) == nil)
 print("PASS Keep tutor marks off printed material and existing ink")
+
+let edge = white.spot(near:CGPoint(x:755,y:130),avoiding:[])!
+precondition(edge.x >= 8 && edge.x + 402 <= 752)
+precondition(white.spot(near:CGPoint(x:CGFloat.infinity,y:10),avoiding:[]) == nil)
+print("PASS Constrain proposed tutor marks to the paper margins")
