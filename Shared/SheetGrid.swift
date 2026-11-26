@@ -20,3 +20,12 @@ struct SheetGrid {
         min(max(0,Int(floor(((vertical ? p.y:p.x)+gap/2)/stride))),max(0,count-1))
     }
 }
+
+extension SheetGrid {
+    func previews(from a: Int, to b: Int) -> [Int] {
+        guard count > 0 else { return [] }
+        let start = max(0,min(count - 1,min(a,b)))
+        let end = max(0,min(count - 1,max(a,b)))
+        return Array(max(0,start - 1)...min(count - 1,end + 1))
+    }
+}
