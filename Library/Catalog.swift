@@ -79,3 +79,36 @@ struct LibraryMatch: Identifiable {
     var id: String { item.id }
 }
 
+
+@MainActor enum LibrarySearch {
+    static func find(_ phrase:String, catalog:[LibraryItem], index:CourseIndex) -> [LibraryMatch] {
+        guard !phrase.isEmpty else { return [] }
+        let needle = phrase.lowercased()
+        // “Scheduling Algorithms slide 32” jumps straight to that source page.
+        let marker = needle.firstMatch(of: #/\b(?:page|slide|p\.?)\s*(\d{1,5})\s*$/#)
+        let requestedPage = marker.flatMap { Int($0.1) }
+        let words = marker.map { String(needle[..<$0.range.lowerBound]).trimmingCharacters(in: .whitespaces) } ?? needle
+        let indexed = index.search(words, limit: 120)
+        var seen = Set<String>()
+        var titles = [LibraryMatch](), exact = [LibraryMatch](), body = [LibraryMatch]()
+        var files: [String: LibraryItem] = [:]
+        for item in catalog {
+            files[item.file.url] = item
+            let title = item.title.lowercased()
+            let isTitleMatch = !words.isEmpty && (title.contains(words) || item.file.title.localizedCaseInsensitiveContains(words))
+            guard isTitleMatch || (words.isEmpty && requestedPage != nil) else { continue }
+            let page = requestedPage.flatMap { index.page($0, in: item.file) }
+            if requestedPage != nil && page == nil { continue }
+            let match = LibraryMatch(item: item, target: page)
+            if title == words { exact.append(match) } else { titles.append(match) }
+            seen.insert(item.id)
+        }
+        for hit in indexed {
+            guard let item = files[hit.document], seen.insert(item.id).inserted else { continue }
+            let target = requestedPage.flatMap { index.page($0, in: item.file) }
+            if requestedPage != nil && target == nil { continue }
+            body.append(LibraryMatch(item: item, target: target ?? hit))
+        }
+        return exact + titles + body
+    }
+}
