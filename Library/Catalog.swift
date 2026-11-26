@@ -92,7 +92,7 @@ struct LibraryMatch: Identifiable {
         var seen = Set<String>()
         var titles = [LibraryMatch](), exact = [LibraryMatch](), body = [LibraryMatch]()
         var files: [String: LibraryItem] = [:]
-        for item in catalog {
+        for item in catalog where item.file.removed != true {
             files[item.file.url] = item
             let title = item.title.lowercased()
             let isTitleMatch = !words.isEmpty && (title.contains(words) || item.file.title.localizedCaseInsensitiveContains(words))

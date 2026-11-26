@@ -28,6 +28,11 @@ import PDFKit
 @main struct FolderHarness {
     @MainActor static func main() throws {
         let directory=URL(fileURLWithPath:CommandLine.arguments[1],isDirectory:true)
+        let redacted = CourseFile(key:"hidden",title:"Harbor",kind:"Lecture",segments:[Passage(number:1,location:"Slide 1",body:"Harbor")],hasPDF:true,removed:true)
+        let hiddenIndex = CourseIndex(files:[redacted],folder:directory)
+        let excluded = LibrarySearch.find("Harbor",catalog:[LibraryItem(redacted,core:false)],index:hiddenIndex)
+        precondition(excluded.isEmpty)
+        print("PASS Keep excluded readings out of direct title searches")
         let tidePages = [Passage(number:1,location:"Slide 1",body:"Dock"), Passage(number:2,location:"Slide 2",body:"Tidal rise")]
         let deckFile = CourseFile(key:"pier",title:"Harbor",kind:"Lecture",segments:tidePages,hasPDF:true)
         let duplicate = CourseFile(key:"log",title:"Harbor log",kind:"Lecture",segments:Array(tidePages.prefix(1)),hasPDF:true)
