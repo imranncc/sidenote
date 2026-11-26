@@ -40,3 +40,10 @@ let edge = white.spot(near:CGPoint(x:755,y:130),avoiding:[])!
 precondition(edge.x >= 8 && edge.x + 402 <= 752)
 precondition(white.spot(near:CGPoint(x:CGFloat.infinity,y:10),avoiding:[]) == nil)
 print("PASS Constrain proposed tutor marks to the paper margins")
+
+let longGrid = SheetGrid(axis:.vertical,paper:projection.page,gap:16,count:800)
+precondition(longGrid.previews(from:0,to:0) == [0,1])
+precondition(longGrid.previews(from:799,to:799) == [798,799])
+precondition(longGrid.previews(from:7,to:5) == [4,5,6,7,8])
+precondition(SheetGrid(axis:.horizontal,paper:projection.page,gap:16,count:0).previews(from:0,to:0).isEmpty)
+print("PASS Bound continuous previews around the visible sheets")
