@@ -30,5 +30,16 @@ import Foundation
         precondition(probe.parts.count == 1 && !probe.parts[0].isEmpty)
         precondition(reply.hasPrefix(probe.parts[0]) && reply != probe.parts[0])
         print("PASS Show a partial tutor response before final delivery")
+        let interrupted = Task { @MainActor in
+            try await tutor.reply(provider:.claude,course:"Harbor",question:"Depth?",context:"Pier",
+                                  image:nil,project:nil,model:"demo") { _,_ in
+                withUnsafeCurrentTask { $0?.cancel() }
+            }
+        }
+        do {
+            _ = try await interrupted.value
+            fatalError("canceled reply escaped")
+        } catch is CancellationError {}
+        print("PASS Stop a simulated answer after its first progress event")
     }
 }
