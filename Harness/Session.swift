@@ -41,5 +41,13 @@ import Foundation
             fatalError("canceled reply escaped")
         } catch is CancellationError {}
         print("PASS Stop a simulated answer after its first progress event")
+        do {
+            _ = try await tutor.reply(provider:.codex,course:"Harbor",question:"When?",context:"Dock",
+                                      image:Data(count:3700000),project:nil,model:"demo")
+            fatalError("oversized request")
+        } catch let error as CourseFailure {
+            precondition(error.errorDescription?.contains("smaller") == true)
+        }
+        print("PASS Refuse a page image that exceeds the encoded request limit")
     }
 }
