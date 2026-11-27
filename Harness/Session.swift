@@ -20,5 +20,15 @@ import Foundation
         tutor.disconnect()
         precondition(!tutor.usable && tutor.selection(.codex,"Harbor.edition") == nil)
         print("PASS connection lifetime and per-provider choice")
+        tutor.enableSimulation()
+        let probe = Probe()
+        let reply = try await tutor.reply(provider:.codex,course:"Harbor",question:"When?",context:"Pier",
+                                          image:nil,project:nil,model:"sample") { route,part in
+            precondition(route == "Offline")
+            probe.parts.append(part)
+        }
+        precondition(probe.parts.count == 1 && !probe.parts[0].isEmpty)
+        precondition(reply.hasPrefix(probe.parts[0]) && reply != probe.parts[0])
+        print("PASS Show a partial tutor response before final delivery")
     }
 }
