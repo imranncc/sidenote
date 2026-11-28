@@ -29,3 +29,14 @@ single.upgrade(core:true)
 single.upgrade(core:true)
 precondition(single.pages.count == 2 && single.pages.last?.id == practiceID && !single.pages[0].exercise)
 print("PASS Move legacy practice pages behind the learner’s notes")
+
+var printed = sheet
+printed.openedAt = Date(timeIntervalSince1970:1)
+let scratch = NotePage(title:"Working", openedAt:Date(timeIntervalSince1970:2), workbookID:plain.hash, workingFor:2)
+let closed = NotePage(title:"Closed", archived:true, openedAt:.now, workbookID:plain.hash, originalNumber:1)
+let choices = [printed,scratch,closed,NotePage(title:"Other",openedAt:.now,workbookID:other.hash)]
+precondition(Resume.index(choices, plain.hash, nil) == 1)
+precondition(Resume.index(choices, plain.hash, 2) == 0)
+precondition(Resume.index(choices, plain.hash, 1) == 1)
+precondition(Resume.index([closed], plain.hash, nil) == nil)
+print("PASS Prefer an explicit page over the last open workbook sheet")
