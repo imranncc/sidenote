@@ -21,3 +21,10 @@ pack = json.dumps(dict(course="Harbor", version=1, entries=[entry])).encode()
 assert hashlib.sha256(base64.b64decode(entry["original"])).hexdigest() == entry["key"]
 assert hashlib.sha256(pack+b" ").hexdigest() != (core/"Harbor.sha256").read_text()
 print("PASS course binding")
+sys.path.insert(0, str(core.parent/"Workbooks"))
+import paper as renderer
+lesson = json.loads(Path("examples/harbor.json").read_text())
+lesson["title"] = "Tide windows revised"
+revision = renderer.render(lesson)
+assert revision != paper and len(PdfReader(io.BytesIO(revision)).pages) == 4
+(core/"Revision.pdf").write_bytes(revision)
