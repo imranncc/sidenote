@@ -17,3 +17,16 @@ struct NotebookArchive: Codable {
         return saved
     }
 }
+
+extension NotebookArchive {
+    mutating func upgrade(core: Bool) {
+        guard layoutVersion == nil, core, pages.indices.contains(active), pages[active].exercise else { return }
+        if let index = pages.firstIndex(where: { !$0.exercise && $0.archived != true }) {
+            active = index
+        } else {
+            pages.insert(NotePage(title:"Notes 1"), at:0)
+            active = 0
+        }
+        layoutVersion = 2
+    }
+}

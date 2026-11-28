@@ -16,3 +16,16 @@ rejects { _ = try NotebookArchive.read(bookFile) }
 let afterFailure = try Data(contentsOf:bookFile)
 precondition(afterFailure == futureBytes)
 print("PASS Leave unsupported notebook versions untouched")
+
+var oldPractice = NotePage(title:"Practice",exercise:true)
+let practiceID = oldPractice.id
+var old = NotebookArchive(pages:[oldPractice,sheet],active:0,layoutVersion:nil)
+let legacy = try JSONEncoder().encode(old)
+old = try JSONDecoder().decode(NotebookArchive.self,from:legacy)
+old.upgrade(core:true)
+precondition(old.active == 1 && old.pages.first?.id == practiceID)
+var single = NotebookArchive(pages:[oldPractice],active:0,layoutVersion:nil)
+single.upgrade(core:true)
+single.upgrade(core:true)
+precondition(single.pages.count == 2 && single.pages.last?.id == practiceID && !single.pages[0].exercise)
+print("PASS Move legacy practice pages behind the learner’s notes")
