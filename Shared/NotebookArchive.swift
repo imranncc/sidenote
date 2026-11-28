@@ -6,7 +6,7 @@ struct NotebookArchive: Codable {
     var layoutVersion: Int? = 2
 
     func validate() throws {
-        guard pages.indices.contains(active), Set(pages.map(\.id)).count == pages.count else {
+        guard [nil, 1, 2].contains(layoutVersion), pages.indices.contains(active), Set(pages.map(\.id)).count == pages.count else {
             throw CourseFailure("Check page identity and selection before saving.")
         }
     }
