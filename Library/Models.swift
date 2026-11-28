@@ -11,7 +11,7 @@ struct CourseRecord: Codable, Identifiable, Equatable, Sendable {
     var exam:Date?
     var hidden = false
     var folder:FolderLink?
-    static let core = CourseRecord(id:"Harbor",title:"Harbor",guide:"Real-time systems. Use the instructor’s notation. Explain one step at a time and distinguish assignment rules from lecture examples.")
+    static let core = CourseRecord(id:"Harbor",title:"Harbor",guide:"Use the dock readings and explain one observation at a time.")
 }
 struct Passage: Codable, Sendable, Hashable {
     var number:Int?

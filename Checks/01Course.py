@@ -28,3 +28,7 @@ lesson["title"] = "Tide windows revised"
 revision = renderer.render(lesson)
 assert revision != paper and len(PdfReader(io.BytesIO(revision)).pages) == 4
 (core/"Revision.pdf").write_bytes(revision)
+readings = core/"Readings"
+readings.mkdir()
+(readings/"Pier.md").write_text("The dock rises from two to five metres. Observe the tidal window.")
+print("PASS two printings and one sample folder")
