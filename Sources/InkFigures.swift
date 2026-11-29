@@ -22,3 +22,19 @@ extension InkFigure {
     }
 }
 
+extension Notebook {
+    func replaceInk(_ drawing: PKDrawing, action: String) {
+        guard !locked else { return }
+        let pageID = page.id
+        let before = canvas.drawing
+        canvas.drawing = drawing
+        strokeCount = drawing.strokes.count
+        handwritingRevision += 1
+        saveInk()
+        canvas.undoManager?.registerUndo(withTarget: self) { book in
+            guard book.page.id == pageID else { return }
+            book.replaceInk(before, action: action)
+        }
+        canvas.undoManager?.setActionName(action)
+    }
+}
