@@ -71,3 +71,112 @@ extension Notebook {
         }
     }
 }
+struct InkDot:View {
+    let value:Int
+    let selected:Bool
+    var diameter:CGFloat=21
+    var body:some View {
+        Circle().fill(Color(ink:value)).overlay(Circle().stroke(navy.opacity(0.16)))
+            .frame(width:diameter,height:diameter).padding(3.5)
+            .overlay(Circle().stroke(navy,lineWidth:selected ? 1.6:0))
+    }
+}
+struct QuickPalette:View {
+    let book:Notebook
+    @State private var opened=false
+    var body:some View {
+        HStack(spacing:0){
+            ForEach(book.favorites,id:\.self){tone in
+                Button{book.pickInk(tone)}label:{
+                    InkDot(value:tone,selected:book.activeColor==tone,diameter:19).frame(width:33,height:42)
+                }.accessibilityLabel("Ink "+String(format:"#%06X",tone))
+            }
+            Button{opened=true}label:{Image(systemName:"paintpalette").font(.system(size:19)).foregroundStyle(Color(ink:book.activeColor)).frame(width:39,height:42)}
+                .accessibilityLabel("More colors").accessibilityIdentifier("palette")
+                .popover(isPresented:$opened){Palette(book:book,close:{opened=false}).presentationCompactAdaptation(.popover)}
+        }
+    }
+}
+struct Palette:View {
+    let book:Notebook
+    let close:()->Void
+    @State private var custom=navy
+    private let columns=Array(repeating:GridItem(.flexible(),spacing:5),count:8)
+    var body:some View {
+        VStack(alignment:.leading,spacing:14){
+            HStack{
+                Text(book.tool == .marker ? "Highlighter colors":"Pen colors").font(.system(.title2,design:.serif))
+                Spacer()
+                Button("Done",action:close)
+            }
+            LazyVGrid(columns:columns,spacing:8) {
+                ForEach(WritingPreferences.inks+book.writing.custom,id:\.self) { code in
+                    Button{book.pickInk(code,pin:true);close()}label:{
+                        InkDot(value:code,selected:book.activeColor==code,diameter:29).frame(minHeight:39)
+                    }.accessibilityIdentifier("swatch."+String(format:"%06X",code))
+                    .accessibilityLabel("Ink "+String(format:"#%06X",code))
+                }
+            }
+            Divider()
+            HStack{
+                ColorPicker("Custom color",selection:$custom,supportsOpacity:false)
+                Button("Add") {
+                    let code=custom.inkCode
+                    if !WritingPreferences.inks.contains(code) {
+                        var saved=book.writing.custom.filter{$0 != code};saved.insert(code,at:0)
+                        book.writing.custom=Array(saved.prefix(16))
+                    }
+                    book.pickInk(code,pin:true);close()
+                }.buttonStyle(.borderedProminent).foregroundStyle(ivory)
+            }
+            Text("Your five quick colors are saved separately for the pen and highlighter.").font(.footnote).foregroundStyle(.secondary)
+        }.padding(20).frame(width:396).tint(navy).foregroundStyle(navy).background(cream).onAppear{custom=Color(ink:book.activeColor)}
+    }
+}
+struct InkSettings:View {
+    @Bindable var book:Notebook
+    @Environment(\.dismiss) var dismiss
+    @State private var showPalette=false
+    var body:some View {
+        NavigationStack{
+            Form {
+                Section("Pen") {
+                    Picker("Ink", selection: Binding(get: { book.writing.penStyle ?? .pen },
+                                                      set: { book.writing.penStyle = $0 })) {
+                        ForEach(PenStyle.allCases, id: \.self) { style in
+                            Text(style.rawValue).tag(style)
+                        }
+                    }.accessibilityIdentifier("pen-style")
+
+                    Capsule().fill(Color(ink:book.writing.pen)).frame(height:book.penWidth).frame(height:24)
+                    Slider(value:$book.penWidth,in:1...12,step:0.5).accessibilityLabel("Pen width")
+                }
+                Section("Highlighter width"){
+                    Capsule().fill(Color(ink:book.writing.marker).opacity(book.writing.markerOpacity ?? 0.48)).frame(height:book.writing.markerWidth).frame(height:45)
+                    Slider(value:$book.writing.markerWidth,in:8...44,step:2).accessibilityLabel("Highlighter width")
+                    HStack {
+                        Text("Opacity")
+                        Slider(value: Binding(get: {book.writing.markerOpacity ?? 0.48},
+                                              set: {book.writing.markerOpacity = $0}), in: 0.15...0.85, step: 0.05)
+                            .accessibilityLabel("Highlighter opacity")
+                    }
+                }
+                Section{
+                    Toggle("Only draw with Apple Pencil",isOn:$book.pencilOnly).accessibilityIdentifier("pencil-only")
+                }footer:{
+                    Text(book.pencilOnly ? "Drag with one finger to move. Pinch around any part of the page to zoom.":"You can write with your finger. Use two fingers or the hand tool to move.")
+                }
+                Section{
+                    EraserOptions(book: book)
+                } header: {
+                    Text("Eraser")
+                }
+                Section {
+                    Button("Choose a color",systemImage:"paintpalette"){showPalette=true}
+                        .popover(isPresented:$showPalette){Palette(book:book,close:{showPalette=false})}
+                }
+            }.scrollContentBackground(.hidden).background(cream).navigationTitle("Writing tools").navigationBarTitleDisplayMode(.inline)
+                .toolbar{Button("Done"){dismiss()}}
+        }
+    }
+}
