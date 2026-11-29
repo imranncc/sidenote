@@ -41,3 +41,19 @@ do {
     precondition(WorkbookTurn.rows([first,second],active:first,chat:nil).isEmpty)
 }
 print("PASS Order discussion by turn time within the selected chat")
+
+
+do {
+    var first=tabA, second=tabB, third=tabC, scratch=NotePage(title:"Notes")
+    first.originalNumber=1; second.originalNumber=2; third.originalNumber=3
+    scratch.workbookID="one"; scratch.workingFor=1
+    func prior(_ prompt:String)->UUID? {
+        WorkbookTurn.prior([first,second,third,scratch],active:scratch,previousSheet:third.id,question:prompt)?.id
+    }
+    precondition(prior("page 2") == second.id && prior("p. 3") == first.id)
+    second.archived=true
+    precondition(prior("page 2") == first.id)
+    first.archived=true
+    precondition(prior("return") == nil)
+}
+print("PASS Resolve a referenced page before falling back to recent work")
