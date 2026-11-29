@@ -84,4 +84,67 @@ struct PaperBackground:View {
             drawing.image(from:area,scale:2).draw(at:.zero)
         }
     }
+    static func export(book:Notebook,all:Bool,includeTutor:Bool=true) throws -> URL {
+        book.saveInk()
+        let pages=all ? (book.page.isWorkbook ? book.activeWorkbookPages : book.pages.filter{$0.archived != true && !$0.exercise && !$0.isWorkbook}) : [book.page]
+        guard !pages.isEmpty else{throw CourseFailure("Add a page before sharing this notebook.")}
+        let folder=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true)
+        let cleaned=String((book.page.workbookName ?? "Sidenote notebook").prefix(64)).replacingOccurrences(of:"/",with:"–").replacingOccurrences(of:":",with:"–")
+        let url=folder.appendingPathComponent(all ? cleaned+".pdf":"Sidenote page.pdf")
+        var failed=false
+        try UIGraphicsPDFRenderer(bounds:full).writePDF(to:url) { pdf in
+            for source in pages {
+                autoreleasepool {
+                    let page=source.forExport(includeTutor:includeTutor)
+                    pdf.beginPage()
+                    let key=book.directory.appendingPathComponent(page.id.uuidString+".drawing")
+                    let ink:PKDrawing
+                    if page.id==book.page.id {ink=book.canvas.drawing}
+                    else if FileManager.default.fileExists(atPath:key.path) {
+                        guard let data=try? Data(contentsOf:key),let decoded=try? PKDrawing(data:data) else{failed=true;return}
+                        ink=decoded
+                    } else {ink=PKDrawing()}
+                    if let key=page.annotation {
+                        guard let hit=book.index.hit(key),let sourceURL=hit.pdf,
+                              let doc=PDFDocument(url:sourceURL),let original=doc.page(at:(hit.number ?? 1)-1),
+                              let reference=original.pageRef else {failed=true;return}
+                        let cg=pdf.cgContext
+                        cg.saveGState()
+                        cg.translateBy(x:0,y:full.height)
+                        cg.scaleBy(x:1,y:-1)
+                        // Quartz shrinks large pages but won't always enlarge a smaller
+                        // source. Apply the same centered aspect fit as the live sheet.
+                        let box=reference.getBoxRect(.cropBox).intersection(reference.getBoxRect(.mediaBox))
+                        guard !box.isEmpty else {cg.restoreGState();failed=true;return}
+                        let rotated=abs(Int(reference.rotationAngle))%180==90
+                        let size=rotated ? CGSize(width:box.height,height:box.width) : box.size
+                        let fit=min(full.width/size.width,full.height/size.height)
+                        cg.translateBy(x:(full.width-size.width*fit)/2,y:(full.height-size.height*fit)/2)
+                        cg.scaleBy(x:fit,y:fit)
+                        cg.concatenate(reference.getDrawingTransform(.cropBox,rect:CGRect(origin:.zero,size:size),rotate:0,preserveAspectRatio:true))
+                        cg.drawPDFPage(reference)
+                        cg.restoreGState()
+                        if page.textBoxes != nil || page.pictures != nil || page.tutorNotes != nil {
+                            let layers=ImageRenderer(content:PaperLayers(page:page,index:book.index))
+                            layers.scale=2
+                            guard let rendered=layers.uiImage else{failed=true;return}
+                            rendered.draw(in:full)
+                        }
+                        if !ink.strokes.isEmpty {ink.image(from:full,scale:2).draw(in:full)}
+                    }else {
+                        guard let image=fragment(page:page,index:book.index,drawing:ink,region:full,course:book.courseTitle) else{failed=true;return}
+                        image.draw(in:full)
+                    }
+                }
+            }
+        }
+        if failed {throw CourseFailure("Could not render every page. Your original notebook is unchanged.")}
+        return url
+    }
+}
+struct ShareDocument:UIViewControllerRepresentable {
+    var url:URL
+    func makeUIViewController(context:Context)->UIActivityViewController {UIActivityViewController(activityItems:[url],applicationActivities:nil)}
+    func updateUIViewController(_ uiViewController:UIActivityViewController,context:Context){}
 }

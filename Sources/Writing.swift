@@ -35,3 +35,39 @@ extension Color {
         return channel(r)*65536 + channel(g)*256 + channel(b)
     }
 }
+extension Notebook {
+    func clearSelection() {selection=nil;if tool == .select {tool = .pen}}
+    var activeColor:Int {tool == .marker ? writing.marker : writing.pen}
+    var favorites:[Int] {tool == .marker ? writing.markers : writing.pens}
+    func pickInk(_ value:Int, pin:Bool=false){
+        clearSelection()
+        var next=writing
+        if tool == .marker {next.marker=value}
+        else {if tool != .shape && tool != .textBox { tool = .pen };next.pen=value}
+        if pin && !favorites.contains(value) {
+            var items=favorites;items.insert(value,at:0)
+            if tool == .marker {next.markers=Array(items.prefix(5))}
+            else {next.pens=Array(items.prefix(5))}
+        }
+        writing=next
+    }
+    func applyInkTool(){
+        let ink=UIColor(Color(ink:activeColor))
+        let policy:PKCanvasViewDrawingPolicy=pencilOnly ? .pencilOnly:.anyInput
+        if canvas.drawingPolicy != policy {canvas.drawingPolicy=policy}
+        switch tool {
+        case .lasso:
+            if !(canvas.tool is PKLassoTool) { canvas.tool = PKLassoTool() }
+        case .erase:
+            let eraser = (writing.eraserMode ?? .stroke).tool(width: writing.eraserWidth)
+            if canvas.tool as? PKEraserTool != eraser { canvas.tool = eraser }
+        case .marker, .pen:
+            let kind: PKInk.InkType = tool == .marker ? .marker : (writing.penStyle ?? .pen).ink
+            let width = tool == .marker ? writing.markerWidth : writing.penWidth
+            let color = tool == .marker ? ink.withAlphaComponent(writing.markerOpacity ?? 0.48) : ink
+            let pen = PKInkingTool(kind, color: color, width: min(kind.validWidthRange.upperBound, max(kind.validWidthRange.lowerBound, width)))
+            if canvas.tool as? PKInkingTool != pen { canvas.tool = pen }
+        case .select, .pan, .shape, .textBox: break
+        }
+    }
+}

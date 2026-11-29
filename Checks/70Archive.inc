@@ -40,3 +40,8 @@ precondition(Resume.index(choices, plain.hash, 2) == 0)
 precondition(Resume.index(choices, plain.hash, 1) == 1)
 precondition(Resume.index([closed], plain.hash, nil) == nil)
 print("PASS Prefer an explicit page over the last open workbook sheet")
+
+try JSONEncoder().encode(savedBook).write(to:bookFile)
+let finalOpen = try NotebookArchive.read(bookFile)
+precondition(Resume.index(finalOpen.pages, plain.hash, nil) == finalOpen.active)
+print("PASS Use validated archives and resume rules in the iPad app")

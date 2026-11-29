@@ -115,3 +115,106 @@ extension CourseImport {
     }
 }
 
+extension Notebook {
+    var course:CourseRecord { courses.first(where:{$0.id==courseID}) ?? .core }
+    var courseTitle:String {course.title}
+    var directory:URL { root.appendingPathComponent(courseID,isDirectory:true) }
+    var libraryURL:URL { directory.appendingPathComponent("files.json") }
+    var hasPack:Bool {
+        courseID=="Harbor" && files.contains { $0.title=="Dock readings" && $0.hasPDF==true && !$0.segments.isEmpty && FolderScanner.fingerprints[$0.key] != nil }
+    }
+    var hasCurrentPack:Bool {
+        hasPack && files.contains { $0.title=="Dock readings" && $0.hasPDF==true && $0.linked==nil && FolderScanner.fingerprints[$0.key] != nil }
+    }
+    func saveCourses() {
+        do { try JSONEncoder().encode(Registry(courses:courses,current:courseID)).write(to:root.appendingPathComponent("courses.json"),options:.atomic) }
+        catch {self.error=error.localizedDescription}
+    }
+    func newCourse(_ name:String) {
+        let title=name.trimmingCharacters(in:.whitespacesAndNewlines)
+        guard !title.isEmpty else{return}
+        let c=CourseRecord(title:title)
+        courses.append(c)
+        switchCourse(c.id)
+    }
+    func updateCourse(_ c:CourseRecord) {
+        if let i=courses.firstIndex(where:{$0.id==c.id}) {
+            var copy=c
+            copy.folder=courses[i].folder
+            courses[i]=copy;saveCourses()
+        }
+    }
+    func switchCourse(_ id:String,refresh:Bool=true) {
+        guard !importing, id != courseID, courses.contains(where:{$0.id==id}) else {return}
+        endFolderScan();cancelReply();saveInk();saveBook();selection=nil;tool = .pen;sources=[]
+        courseID=id;requestedProvider=nil;loadCourse();provider=macTutor.preferred(for:tutorScope,fallback:id);saveCourses();if refresh {refreshLinkedFolderIfNeeded()}
+    }
+    func reindex() {
+        index=CourseIndex(files:files.filter{$0.removed != true},folder:directory,core:courseID=="Harbor",link:course.folder)
+        cachedReferences.removeAll()
+    }
+    func commitFiles(_ updated:[CourseFile]) throws {
+        try JSONEncoder().encode(updated).write(to:libraryURL,options:.atomic)
+        files=updated
+        reindex()
+    }
+    func hideFile(_ doc:CourseFile) {
+        guard !importing,let i=files.firstIndex(where:{$0.id==doc.id}) else{return}
+        var copy=files
+        copy[i].removed = !(copy[i].removed ?? false)
+        do {try commitFiles(copy)} catch {self.error=error.localizedDescription}
+    }
+    func importFiles(_ urls:[URL],asReadings:Bool=false) {
+        guard urls.allSatisfy(permitsFixture) else {error="Use only the bundled Harbor exercise.";return}
+        guard !urls.isEmpty else{return}
+        if let envelope=urls.first(where:{$0.pathExtension.lowercased()=="sidenote"}) {
+            let pdf=urls.first(where:{$0.pathExtension.lowercased()=="pdf"})
+            guard urls.count==1 || (urls.count==2 && pdf != nil) else {error="Choose one workbook, with its matching PDF if needed.";return}
+            importLesson(envelope,alongside:pdf);return
+        }
+        if !asReadings,urls.count==1,urls[0].pathExtension.lowercased()=="pdf" {
+            openWorkbook(pdf:urls[0]);return
+        }
+        guard !importing else {error="Wait for the current import to finish or stop the folder scan, then open the file again.";return}
+        if urls.contains(where:{$0.pathExtension.lowercased()=="sidenotecourse"}) {
+            guard urls.count==1 else {error="Open the Harbor package on its own.";return}
+            switchCourse("Harbor",refresh:false)
+        }
+        endFolderScan();task?.cancel();busy=false
+        importing=true;importStatus="Preparing files…"
+        Task {
+            defer {importing=false}
+            do {
+                let progress:@Sendable (String)->Void = { label in Task { @MainActor in self.importStatus=label } }
+                let batch=try await Task.detached(priority:.userInitiated){try CourseImport.read(urls,progress:progress)}.value
+                defer {try? FileManager.default.removeItem(at:batch.staging)}
+                let count=try mergeBatch(batch)
+                if !batch.failures.isEmpty { error=batch.failures.joined(separator:"\n") }
+                else { notice = count==0 ? "These sources are already in \(courseTitle)." : "Added \(count) \(count==1 ? "source":"sources") to \(courseTitle)." }
+            } catch {self.error=error.localizedDescription}
+        }
+    }
+    func annotateSource(_ hit:CourseHit) {
+        guard let pdf=hit.pdf else {error="Download the PDF in Files before opening it.";return}
+        activeSheet=nil
+        openWorkbook(pdf:pdf,source:hit)
+    }
+    func mergeBatch(_ batch:ImportBatch)throws->Int {
+        var updated=files
+        var count=0
+        for doc in batch.files {
+            if let i=updated.firstIndex(where:{$0.key==doc.key}),updated[i].linked==nil,updated[i].removed != true,
+               doc.hasPDF != true || FileManager.default.fileExists(atPath:doc.pdf(in:directory).path) {continue}
+            if updated.contains(where:{$0.linked?.digest==doc.key}) {continue}
+            if doc.hasPDF==true {
+                let dest=doc.pdf(in:directory)
+                if !FileManager.default.fileExists(atPath:dest.path) {
+                    try FileManager.default.moveItem(at:doc.pdf(in:batch.staging),to:dest)
+                }
+            }
+            updated.removeAll{$0.key==doc.key};updated.append(doc);count+=1
+        }
+        if count>0 {try commitFiles(updated)}
+        return count
+    }
+}

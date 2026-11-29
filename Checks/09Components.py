@@ -24,3 +24,7 @@ assert 'Dictation is disabled' in Path('Sources/TutorDictation.swift').read_text
 print("PASS Offer an offline exercise without model or microphone access")
 assert 'Bundle.main' in Path('Sources/SampleCatalog.swift').read_text()
 print("PASS Offer bundled documents and folders in the sample picker")
+assert 'try Archive.read(catalog)' in Path('Sources/Notebook.swift').read_text()
+assert 'Resume.index(pages,key' in Path('Sources/Workbook.swift').read_text()
+assert 'forExport(' in Path('Sources/Paper.swift').read_text()
+print("PASS Restore the notebook and its linked course as one document")
