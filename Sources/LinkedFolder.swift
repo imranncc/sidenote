@@ -245,3 +245,129 @@ extension Notebook {
         if !samples.isEmpty {try? commitFiles(files+samples)}
     }
 }
+
+struct FolderConnectionButton:View {
+    let book:Notebook
+    @State private var choosing=false
+    private var label:String {
+        if book.course.folder != nil {return "Reconnect folder"}
+        return book.hasCourseSources ? "Link for updates":"Connect folder"
+    }
+    var body:some View {
+        Button(label,systemImage:"folder.badge.plus") {choosing=true}
+            .disabled(book.importing || book.folderIsScanning).accessibilityIdentifier("connect-folder")
+            .harborPicker(isPresented:$choosing,allowedContentTypes:[.folder],allowsMultipleSelection:false){ result in
+                switch result {
+                case .success(let selection):if let url=selection.first {book.connectFolder(url)}
+                case .failure(let error):book.error=error.localizedDescription
+                }
+            }
+    }
+}
+
+struct FolderLibraryControls:View {
+    let book:Notebook
+    let pickFile:()->Void
+    @State private var showInfo=false
+    var body:some View {
+        VStack(alignment:.leading,spacing:9) {
+            if let status=book.folderProgress {
+                HStack(spacing:10) {
+                    ProgressView().controlSize(.small)
+                    Text(status).lineLimit(1).truncationMode(.middle)
+                    Spacer()
+                    Button("Stop"){book.stopFolderRefresh()}.foregroundStyle(rust)
+                        .accessibilityIdentifier("stop-folder-refresh")
+                }
+            } else if let link=book.course.folder {
+                HStack(spacing:12) {
+                    Image(systemName:"folder.fill").foregroundStyle(rust)
+                    VStack(alignment:.leading,spacing:3){
+                        Text(link.name).font(.headline).lineLimit(1).truncationMode(.middle)
+                        if link.paused==true {
+                            Text("Updates paused").font(.caption).foregroundStyle(.secondary)
+                        } else if let date=link.lastChecked {
+                            Text("Checked \(date.formatted(date:.abbreviated,time:.shortened))").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer()
+                    Button("Refresh",systemImage:"arrow.clockwise"){book.rescanFolder()}.accessibilityIdentifier("folder-refresh")
+                    Button {showInfo=true}label:{Image(systemName:"info.circle").frame(width:36,height:40)}.accessibilityLabel("Folder details")
+                }
+                if let issue=book.folderIssueSummary {
+                    Button(issue,systemImage:"exclamationmark.triangle"){showInfo=true}
+                        .foregroundStyle(rust).multilineTextAlignment(.leading)
+                }
+            } else if book.hasCourseSources {
+                Text("Your sources are saved on this iPad. Link a folder to follow changes in Files.").foregroundStyle(.secondary)
+                FolderConnectionButton(book:book).foregroundStyle(rust)
+            } else {
+                Text("Use the bundled Pier readings for this exercise.").foregroundStyle(.secondary)
+                ViewThatFits(in:.horizontal) {
+                    HStack(spacing:18){importChoices}
+                    VStack(alignment:.leading,spacing:12){importChoices}
+                }
+            }
+        }.font(.subheadline.weight(.medium)).padding(14).background(ivory,in:RoundedRectangle(cornerRadius:13))
+            .sheet(isPresented:$showInfo){ FolderDetails(book:book) }
+    }
+    @ViewBuilder var importChoices:some View {
+        FolderConnectionButton(book:book).buttonStyle(.borderedProminent).tint(navy).foregroundStyle(ivory)
+        if book.courseID=="Harbor" {
+            Button("Open Harbor.sidenotecourse",systemImage:"doc",action:pickFile).foregroundStyle(rust)
+        } else {
+            Button("Choose files",systemImage:"doc",action:pickFile).foregroundStyle(rust)
+        }
+    }
+}
+
+private struct FolderDetails:View {
+    let book:Notebook
+    @State private var confirming=false
+    @Environment(\.dismiss) private var dismiss
+    var body:some View {
+        NavigationStack {
+            List {
+                if let link=book.course.folder {
+                    Section {
+                        Label(link.name,systemImage:"folder").font(.headline)
+                        if let issue=link.accessIssue {Text(issue).foregroundStyle(rust)}
+                        else if link.paused==true {Text("Updates paused. Tap Refresh to resume.")}
+                        else {
+                            Text("Sidenote checks for changes when you return. The original files stay in Files. Hidden items, duplicates, archives and build folders are skipped.")
+                        }
+                        if let issue=link.packProblem {Text(issue).foregroundStyle(rust)}
+                    }
+                    if let pending=link.waiting,!pending.isEmpty {
+                        Section {
+                            if link.accessIssue==nil {
+                                Button(pending.count>12 ? "Request 12 downloads":"Request downloads",systemImage:"icloud.and.arrow.down") {
+                                    book.downloadWaitingFiles();dismiss()
+                                }.disabled(book.folderIsScanning)
+                            }
+                            Text("Your saved sources are still available. In Files, download missing items and then tap Refresh in Sidenote.")
+                            ForEach(pending,id:\.self){path in Text(path).font(.footnote).textSelection(.enabled)}
+                        } header:{Text("Waiting for download · \(pending.count)")}
+                    }
+                    if !link.issues.isEmpty {
+                        Section("Couldn’t read · \(link.unavailable)") {
+                            ForEach(Array(link.issues.enumerated()),id:\.offset){item in Text(item.element).font(.footnote).textSelection(.enabled)}
+                        }
+                    }
+                    Section {
+                        FolderConnectionButton(book:book)
+                        Button("Disconnect",role:.destructive){confirming=true}.accessibilityIdentifier("folder-disconnect")
+                    }
+                }
+            }.navigationTitle("Folder details").navigationBarTitleDisplayMode(.inline)
+                .toolbar{Button("Done"){dismiss()}}
+        }.tint(navy)
+            .onChange(of:book.course.folder?.id){_,_ in dismiss()}
+            .confirmationDialog("Disconnect this folder?",isPresented:$confirming,titleVisibility:.visible) {
+                Button("Disconnect folder",role:.destructive){book.unlinkFolder()}
+                Button("Cancel",role:.cancel){}
+            } message:{
+                Text((book.sharesTutorBookmark ? "This will also disconnect the Mac tutor that uses this folder. ":"")+"Linked search results will be removed. Your notebook, imported copies and the original files will stay in place.")
+            }
+    }
+}
