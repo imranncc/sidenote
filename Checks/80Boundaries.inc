@@ -26,3 +26,18 @@ do {
     }
 }
 print("PASS Reject sample links that escape their allowed directory")
+
+
+do {
+    var first=tabA, second=tabB, revision=tabC, archived=retired
+    var turn=Exchange(question:"Read?",answer:"Here",references:[],generated:true,chatID:"one")
+    first.messages=[turn]
+    turn.id=UUID(); turn.created=nil
+    second.messages=[turn]
+    archived.workbookID="one"; archived.messages=[turn]; revision.messages=[turn]
+    turn.id=UUID(); turn.chatID="two"; first.messages.append(turn)
+    let rows=WorkbookTurn.rows([first,second,revision,archived],active:first,chat:"one")
+    precondition(rows.map{$0.pageID} == [second.id,first.id])
+    precondition(WorkbookTurn.rows([first,second],active:first,chat:nil).isEmpty)
+}
+print("PASS Order discussion by turn time within the selected chat")
