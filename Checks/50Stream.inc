@@ -35,3 +35,10 @@ precondition(sample.chats.count == 1 && sample.id == "harbor")
 let answer = try OfflineWire.answer(request, connected:true)
 precondition(answer.contains("dock"))
 print("PASS Limit the offline transport to the selected synthetic project")
+
+let selected = TutorQuery(provider:"claude",action:"messages",course:"Harbor",project:"harbor",chat:"pier")
+let text = try OfflineWire.answer(selected,connected:true)
+let sampleHistory = try JSONDecoder().decode([PastMessage].self,from:Data(text.utf8))
+precondition(sampleHistory.count == 1 && sampleHistory[0].text.contains("dock"))
+rejects { _ = try OfflineWire.answer(TutorQuery(provider:"claude",action:"messages",project:"harbor",chat:"other"),connected:true) }
+print("PASS synthetic project conversation")
