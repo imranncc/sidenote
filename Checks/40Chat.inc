@@ -52,3 +52,15 @@ precondition(ReplyGate.canDraw(sheet.id, sheet.id, 7, 7))
 precondition(!ReplyGate.canDraw(sheet.id, UUID(), 7, 7))
 precondition(!ReplyGate.canDraw(sheet.id, sheet.id, 7, 8))
 print("PASS Gate late write-back by both sheet and pen revision")
+
+for enabled in [true, false] {
+    for supported in [true, false] {
+        for crop in [true, false] {
+            for full in [true, false] {
+                let actual = ContextPolicy.capture(allowed:enabled,supported:supported,selected:crop,full:full)
+                precondition(actual == (enabled && supported && (crop || full)))
+            }
+        }
+    }
+}
+print("PASS sixteen image permission combinations")

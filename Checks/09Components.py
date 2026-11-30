@@ -52,3 +52,5 @@ assert 'course:book.tutorScope' in Path('Sources/TutorConnection.swift').read_te
 print("PASS Scope the simulated provider to the open workbook")
 assert 'ReplyGate.canDraw' in Path('Sources/WorkbookTutor.swift').read_text()
 print("PASS Route tutor replies back to the requesting sheet")
+assert 'book.includePage' in Path('Sources/QuestionContext.swift').read_text()
+print("PASS Preview page context and explain image opt-out")
