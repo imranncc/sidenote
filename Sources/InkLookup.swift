@@ -82,3 +82,27 @@ import CoreImage
 extension InkLookup {
     func clear(){text=[:];status=nil;progress=nil}
 }
+struct InkLookupControls:View {
+    let book:Notebook
+    let lookup:InkLookup
+    @State private var active=false
+    var body:some View {
+        VStack(alignment:.leading,spacing:6){
+            HStack {
+                Button(active ? "Stop searching ink":"Search handwriting",systemImage:active ? "xmark.circle":"pencil.and.scribble") {
+                    active.toggle()
+                }.accessibilityIdentifier("find-ink")
+                Spacer()
+                if active,let progress=lookup.progress {
+                    ProgressView().controlSize(.small);Text(progress).foregroundStyle(.secondary)
+                }
+            }.font(.subheadline.weight(.medium))
+            if active,let status=lookup.status {Text(status).font(.footnote).foregroundStyle(.secondary)}
+        }.task(id:active){
+            if active {
+                book.saveInk()
+                await lookup.scan(book.pages.filter{$0.workbookID==book.page.workbookID}.map(\.id),folder:book.directory)
+            }else{lookup.clear()}
+        }
+    }
+}
