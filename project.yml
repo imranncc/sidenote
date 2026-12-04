@@ -1,0 +1,25 @@
+name: Harbor
+options:
+  deploymentTarget:
+    iOS: "26.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "2"
+    GENERATE_INFOPLIST_FILE: YES
+    PRODUCT_BUNDLE_IDENTIFIER: org.example.harborlab.notebook
+    CODE_SIGNING_ALLOWED: NO
+    INFOPLIST_KEY_UILaunchScreen_Generation: YES
+    INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+targets:
+  Harbor:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+      - Library
+      - path: Shared
+        excludes: [Support.swift]
+      - path: Core
+        type: folder
+        buildPhase: resources
